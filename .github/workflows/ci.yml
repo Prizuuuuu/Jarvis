@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync
+      - name: lint
+        run: uv run ruff check .
+      - name: typecheck
+        run: uv run mypy
+      - name: tests
+        run: uv run pytest
+      - name: build
+        run: uv build
+      - name: secret scan (tracked files)
+        shell: bash
+        run: |
+          if git grep -nE 'sk-ant-[A-Za-z0-9_-]{16,}|(FISH_API_KEY|ANTHROPIC_API_KEY|LLM_API_KEY)=[A-Za-z0-9_-]{12,}' -- . ':!tests/**'; then
+            echo "Possible secret committed"; exit 1
+          fi

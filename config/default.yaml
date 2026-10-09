@@ -1,0 +1,185 @@
+# JARVIS default configuration (versioned).
+# Override any key in config/local.yaml (git-ignored). Secrets never go here: use .env.
+
+assistant:
+  name: JARVIS
+  language: es            # es | en
+  response_style: concise
+
+vault:
+  # Relative paths resolve against the vault root (the directory containing this config/ folder).
+  root: .
+  memory_dir: JARVIS      # where JARVIS writes human-readable memories
+  # Never indexed or exposed to the agent as vault content.
+  exclude:
+    - .obsidian
+    - .jarvis
+    - .claude
+    - .git
+    - .github
+    - .venv
+    - .trash
+    - src
+    - tests
+    - docs
+    - config
+    - CLAUDE.md           # project files at the vault root, not user notes
+    - README.md
+    - AGENTS.md
+
+workspace:
+  # Directories the agent's file tools may touch, besides the vault. Anything else is refused.
+  extra_allowed_dirs: []
+
+storage:
+  data_dir: .jarvis       # index, cache, logs, sessions. Derived data only.
+
+llm:
+  provider: ollama        # ollama (local, free) | anthropic (paid API) | scripted (offline test double)
+  timeout_seconds: 120
+
+  # Local model on this PC. Nothing leaves the machine. Keep base_url on loopback.
+  ollama:
+    base_url: http://127.0.0.1:11434
+    num_ctx: 8192         # context window; sized for a 6 GB GPU
+    keep_alive: 10m       # keep the model in VRAM between turns
+    routes:
+      default:            # chat: latency first
+        model: qwen3.5:4b
+        think: false
+      reasoning:          # planning / summaries
+        model: qwen3.5:4b
+        think: true
+      fast:               # classification, memory extraction
+        model: qwen3.5:4b
+        think: false
+
+  # Optional paid provider (needs ANTHROPIC_API_KEY). Switch with `provider: anthropic` or --provider anthropic.
+  # Your notes, emails and calendar excerpts used in a turn are sent to Anthropic when this is active.
+  anthropic:
+    fallback_to_local: true    # offline / API error / budget reached → answer with the local Ollama model
+    daily_budget_usd: 2.00     # hard stop for the day (then local model); null = no limit
+    monthly_budget_usd: 30.00
+    # USD per million tokens (platform.claude.com/pricing, checked 2026-09-25). Used for the budget only.
+    prices:
+      claude-opus-5-5:   {input: 4.00, output: 20.00, cache_read: 0.20, cache_write: 5.00}
+      claude-sonnet-5-5: {input: 2.00, output: 10.00, cache_read: 0.20, cache_write: 2.50}
+      claude-haiku-4-5:  {input: 1.00, output: 5.00, cache_read: 0.10, cache_write: 1.25}
+    # A strong model with a 1M-token window can use much more context than the local 8k one.
+    limits:
+      agent: {history_turns: 30, history_chars: 60000, max_tool_iterations: 15}
+      retrieval: {max_context_chars: 12000, max_hits: 8, snippet_chars: 1200}
+    routes:
+      default:
+        model: claude-opus-5-5
+        effort: low
+        thinking: adaptive
+        max_tokens: 16000
+        fallbacks: default  # on a safety-classifier refusal, the API re-runs on a fallback model
+      reasoning:
+        model: claude-opus-5-5
+        effort: high
+        thinking: adaptive
+        max_tokens: 32000
+        fallbacks: default
+      fast:
+        model: claude-haiku-4-5
+        effort: null
+        thinking: none
+        max_tokens: 2048
+
+agent:
+  max_tool_iterations: 8
+  history_turns: 12       # at most this many recent turns are sent to the model
+  history_chars: 14000    # ...and at most this many characters (fits the local model's 8k-token window)
+
+retrieval:
+  max_context_chars: 3000 # vault context injected per turn (profile + tasks + note sections)
+  max_hits: 4
+  min_score: 0.5          # sections scoring below this are not injected (the model can still search)
+  snippet_chars: 600
+
+memory:
+  enabled: true           # creates JARVIS/ (README + profile) on first run if missing
+  minimum_importance: 0.75  # below this, memories are only saved when the user explicitly asks
+
+permissions:
+  # silent: only destructive tools ask | confirm: policy defaults
+  # always_confirm: every non-read-only tool asks | disabled: every non-read-only tool is denied
+  mode: confirm
+  tools:                  # per-tool override: always_allow | ask | deny
+    append_to_note: ask   # modifies an existing user note
+    create_calendar_event: ask   # changes your calendar
+    move_calendar_event: ask
+    # send_email (external) and delete_calendar_event (destructive) always ask by policy.
+
+voice:
+  enabled: true
+  tts:
+    provider: fish_audio  # text is sent to Fish Audio to be spoken (see docs/architecture/security.md)
+    model: s2.1-pro-free  # free developer tier
+    voice_id: ""          # empty → FISH_VOICE_ID from .env
+    speed: 1.0
+    sample_rate: 24000    # 16-bit mono PCM; 24 kHz is clear speech at half the bandwidth of 44.1 kHz
+    latency: balanced     # low | normal | balanced
+    timeout_seconds: 30
+    cache_mb: 200         # repeated phrases are replayed from .jarvis/cache/tts
+  stt:
+    provider: whisper_local  # audio never leaves the PC
+    model: small          # tiny | base | small | medium | large-v3-turbo
+    model_dir: .jarvis/models/whisper-small
+    device: cpu           # the GPU is used by the local LLM
+    compute_type: int8
+    beam_size: 1          # 1 = fastest; 5 = slightly more accurate
+    language: es
+  audio:
+    input_device: null    # null = Windows default; or an index / part of the device name
+    output_device: null
+    silence_seconds: 1.0  # hands-free mode: stop recording after this much silence
+    max_record_seconds: 30
+
+proactive:                # runs inside the desktop app (`jarvis app`)
+  enabled: true
+  briefing_time: "08:00"  # morning briefing (notification + voice + JARVIS/briefings/)
+  review_time: "21:00"    # evening review note in JARVIS/reviews/ with memory proposals
+  afternoon_check: "15:00"  # reminder for tasks due today that are still open
+  event_reminder_minutes: 15
+  quiet_hours: "22:30-07:00"  # only high-priority messages break quiet hours
+  minimum_priority: medium  # low | medium | high
+  cooldown_minutes: 120   # the same topic is not repeated within this time
+  speak_briefing: true
+  save_briefings: true
+
+calendar:
+  # Google Calendar (read + write): GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET in .env, then `jarvis google auth`.
+  google_calendar_id: primary
+  # Read-only alternative: the iCal "secret address" in .env as CALENDAR_ICS_URL, or a local .ics path here.
+  ics_path: ""
+
+gmail:
+  # GMAIL_ADDRESS + GMAIL_APP_PASSWORD in .env (myaccount.google.com/apppasswords). Test: `jarvis gmail test`.
+  briefing_unread: true   # mention unread inbox emails in the morning briefing
+
+spotify:
+  # Premium required. SPOTIFY_CLIENT_ID in .env, redirect URI http://127.0.0.1:8888/callback, then `jarvis spotify auth`.
+  redirect_port: 8888
+
+weather:
+  city: ""                # e.g. "Caracas". Empty = weather panel asks you to configure it.
+  latitude: null          # optional: exact coordinates instead of city
+  longitude: null
+
+telegram:
+  enabled: true           # needs TELEGRAM_BOT_TOKEN in .env and `jarvis telegram pair`
+  chat_id: null           # written to config/local.yaml by `jarvis telegram pair`
+  min_priority: high      # notifications at or above this level reach the phone
+  voice_replies: false    # answer voice notes with a voice note (uses Fish Audio credits)
+
+desktop:
+  hotkey: ctrl+shift+space  # hold to talk from any window
+  port: 0                 # 0 = random free port (loopback only)
+  notifications: true     # Windows notifications from the tray icon
+
+logging:
+  level: INFO
+  debug: false

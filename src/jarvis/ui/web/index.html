@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>J.A.R.V.I.S</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">J.A.R.V.I.S</span>
+      <span class="pill status-pill" id="online"><i class="dot"></i><span id="online-text">Conectando…</span></span>
+    </div>
+    <div class="pill clock">
+      <svg class="ic"><use href="#i-clock"/></svg>
+      <span class="mono" id="clock-time">--:--:--</span>
+      <span class="sep">|</span>
+      <span id="clock-date">—</span>
+    </div>
+    <div class="top-right">
+      <div class="pill weather-pill" id="weather-pill" title="Clima">
+        <svg class="ic"><use href="#i-thermo"/></svg>
+        <span class="mono" id="wp-temp">--°C</span>
+        <span class="accent" id="wp-city">Configura tu ciudad</span>
+      </div>
+      <button class="icon-btn" id="open-settings" title="Ajustes" aria-label="Ajustes"><svg class="ic"><use href="#i-gear"/></svg></button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left column -->
+    <section class="column left">
+      <article class="card">
+        <header><svg class="ic"><use href="#i-chip"/></svg><h2>Estadísticas del sistema</h2>
+          <button class="icon-btn small" id="refresh-stats" title="Actualizar"><svg class="ic"><use href="#i-refresh"/></svg></button></header>
+        <div class="meter"><div class="meter-head"><span>Uso de CPU</span><span id="s-cpu">--%</span></div><div class="bar"><i id="b-cpu"></i></div></div>
+        <div class="meter"><div class="meter-head"><span>Uso de RAM</span><span id="s-ram">-- GB</span></div><div class="bar"><i id="b-ram"></i></div></div>
+        <div class="tiles">
+          <div class="tile"><span>CPU</span><b class="mono" id="t-cpu">--%</b></div>
+          <div class="tile"><span>Memoria</span><b class="mono" id="t-mem">--%</b></div>
+          <div class="tile"><span>Disco</span><b class="mono" id="t-disk">--/-- GB</b></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <header><svg class="ic"><use href="#i-cloud"/></svg><h2>Clima</h2>
+          <button class="icon-btn small" id="refresh-weather" title="Actualizar"><svg class="ic"><use href="#i-refresh"/></svg></button></header>
+        <div class="weather-main">
+          <div>
+            <div class="big mono" id="w-temp">--°C</div>
+            <div class="accent" id="w-city">Sin ubicación</div>
+            <div class="muted small" id="w-desc">Define <code>weather.city</code> en config/local.yaml</div>
+          </div>
+          <svg class="weather-icon" id="w-icon"><use href="#i-cloud-fill"/></svg>
+        </div>
+        <div class="tiles">
+          <div class="tile"><span>Humedad</span><b class="mono" id="w-hum">--%</b></div>
+          <div class="tile"><span>Viento</span><b class="mono" id="w-wind">-- m/s</b></div>
+          <div class="tile"><span>Sensación</span><b class="mono" id="w-feels">--°C</b></div>
+        </div>
+      </article>
+
+      <article class="card camera-card">
+        <header><svg class="ic"><use href="#i-camera"/></svg><h2>Cámara</h2>
+          <button class="icon-btn small" id="camera-snap" title="Captura" disabled><svg class="ic"><use href="#i-camera"/></svg></button>
+          <button class="icon-btn small" id="camera-power" title="Encender / apagar"><svg class="ic"><use href="#i-power"/></svg></button></header>
+        <div class="camera-box" id="camera-box">
+          <video id="camera-video" autoplay playsinline muted hidden></video>
+          <div class="camera-off" id="camera-off"><svg class="ic xl"><use href="#i-video"/></svg><span>Cámara apagada</span></div>
+        </div>
+        <p class="hint" id="camera-hint">La cámara está inactiva. Pulsa el botón de encendido para iniciarla. La imagen no sale de tu PC.</p>
+      </article>
+
+      <article class="card">
+        <header><svg class="ic"><use href="#i-info"/></svg><h2>Tiempo activo</h2><span class="mono small right" id="u-small">00:00:00</span></header>
+        <div class="uptime-row"><span class="small">JARVIS activo desde hace:</span><b class="mono big2" id="u-big">00:00:00</b></div>
+        <div class="tiles two">
+          <div class="tile"><span>Sesión</span><b class="mono" id="u-session">1</b></div>
+          <div class="tile"><span>Comandos</span><b class="mono" id="u-commands">0</b></div>
+        </div>
+        <div class="meter"><div class="meter-head"><span>Carga del sistema</span></div><div class="bar"><i id="b-load"></i></div>
+          <div class="meter-head"><span class="load-label" id="load-label">—</span><span id="load-value">--%</span></div></div>
+      </article>
+    </section>
+
+    <!-- Center -->
+    <section class="center">
+      <div class="orb" id="orb" data-state="idle" aria-hidden="true">
+        <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div><div class="ring r4"></div>
+        <div class="core"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div></div>
+      </div>
+      <h1 class="title">J.A.R.V.I.S</h1>
+      <div class="pill state-pill" id="state-pill"><i class="dot"></i><span id="state-text">Iniciando…</span></div>
+      <div class="controls">
+        <button class="ctrl" id="btn-camera" title="Cámara"><svg class="ic lg"><use href="#i-camera"/></svg></button>
+        <button class="ctrl" id="btn-mic" title="Mantén pulsado para hablar · clic para alternar"><svg class="ic lg"><use href="#i-mic"/></svg></button>
+        <button class="ctrl" id="btn-keyboard" title="Escribir"><svg class="ic lg"><use href="#i-keyboard"/></svg></button>
+      </div>
+    </section>
+
+    <!-- Right: conversation -->
+    <section class="column right">
+      <article class="card chat">
+        <header class="chat-head">
+          <h2 class="chat-title">Conversación</h2>
+          <button class="chip-btn" id="clear-chat"><svg class="ic"><use href="#i-trash"/></svg>Limpiar</button>
+          <button class="chip-btn" id="export-chat"><svg class="ic"><use href="#i-download"/></svg>Exportar conversación</button>
+        </header>
+        <div class="messages" id="messages" aria-live="polite"></div>
+        <form class="composer" id="composer">
+          <input id="input" type="text" placeholder="Escribe un mensaje…" autocomplete="off" maxlength="4000">
+          <button type="button" class="stop-btn" id="stop" title="Detener (Esc)" hidden><svg class="ic"><use href="#i-stop"/></svg></button>
+          <button type="submit" class="send" title="Enviar"><svg class="ic"><use href="#i-send"/></svg></button>
+        </form>
+      </article>
+    </section>
+  </main>
+
+  <!-- Settings drawer -->
+  <aside class="drawer" id="drawer" hidden>
+    <header><h2>Ajustes</h2><button class="icon-btn" id="close-settings" aria-label="Cerrar">✕</button></header>
+    <label class="toggle"><input type="checkbox" id="set-speak"><span>Responder con voz</span></label>
+    <label class="toggle"><input type="checkbox" id="set-muted"><span>Silenciar avisos y voz</span></label>
+    <label class="toggle"><input type="checkbox" id="set-wakeword"><span>Escucha continua: di «Jarvis…» (procesado local)</span></label>
+    <p class="small muted" id="hotkey-info"></p>
+    <h3>Estado</h3>
+    <ul class="health" id="health"></ul>
+  </aside>
+
+  <!-- Confirmation dialog -->
+  <div class="modal" id="confirm" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <h2 id="confirm-title">¿Confirmas esta acción?</h2>
+      <p id="confirm-summary"></p>
+      <p class="small muted">Herramienta: <span class="mono" id="confirm-tool"></span> · riesgo: <span id="confirm-risk"></span></p>
+      <div class="modal-actions">
+        <button class="chip-btn" id="confirm-no">Cancelar</button>
+        <button class="chip-btn primary" id="confirm-yes">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+
+  <!-- Icons -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M12 7v5l3 2" stroke="#05090e" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-thermo" viewBox="0 0 24 24"><path d="M10 4a2 2 0 1 1 4 0v9.3a4 4 0 1 1-4 0z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="17" r="1.8" fill="currentColor"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path fill="currentColor" d="M7 19a5 5 0 0 1-.6-10A6 6 0 0 1 18 9.5 4.8 4.8 0 0 1 17.5 19z"/></symbol>
+    <symbol id="i-cloud-fill" viewBox="0 0 64 64"><path fill="currentColor" d="M18 50a12 12 0 0 1-1.5-23.9A16 16 0 0 1 47 24a13 13 0 0 1-1 26z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 64 64"><circle cx="32" cy="32" r="12" fill="currentColor"/><g stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13.6 13.6l5.7 5.7M44.7 44.7l5.7 5.7M13.6 50.4l5.7-5.7M44.7 19.3l5.7-5.7"/></g></symbol>
+    <symbol id="i-rain" viewBox="0 0 64 64"><path fill="currentColor" d="M18 40a11 11 0 0 1-1.4-21.9A15 15 0 0 1 45 16a12 12 0 0 1-1 24z"/><g stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M22 46l-3 8M32 46l-3 8M42 46l-3 8"/></g></symbol>
+    <symbol id="i-storm" viewBox="0 0 64 64"><path fill="currentColor" d="M18 38a11 11 0 0 1-1.4-21.9A15 15 0 0 1 45 14a12 12 0 0 1-1 24z"/><path fill="currentColor" d="M33 40l-8 12h7l-3 10 10-14h-7l4-8z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path fill="currentColor" d="M4 7h3l2-2.5h6L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm8 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2" fill="currentColor"/><path fill="currentColor" d="M17 10.5 22 7v10l-5-3.5z"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8M7 6.3a7 7 0 1 0 10 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 10.5v6M12 7.2v.1" stroke="#05090e" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="currentColor"/><g fill="#05090e"><rect x="5" y="8" width="2" height="2"/><rect x="9" y="8" width="2" height="2"/><rect x="13" y="8" width="2" height="2"/><rect x="17" y="8" width="2" height="2"/><rect x="5" y="12" width="2" height="2"/><rect x="9" y="12" width="2" height="2"/><rect x="13" y="12" width="2" height="2"/><rect x="17" y="12" width="2" height="2"/><rect x="7" y="15.5" width="10" height="1.8"/></g></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4zM6 8h12l-1 13H7z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path fill="currentColor" d="M3 11.5 21 3l-7.5 18-2.3-7.2z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+  </svg>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+
+# --- JARVIS runtime data (derived, rebuildable: index, cache, logs, sessions, audio) ---
+.jarvis/
+config/local.yaml
+
+# --- Python ---
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# --- Future desktop app ---
+node_modules/
+target/
+
+# --- Obsidian: volatile UI state only. Notes and the rest of .obsidian ARE tracked. ---
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.trash/
